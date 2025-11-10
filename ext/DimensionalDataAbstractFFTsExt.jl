@@ -358,20 +358,17 @@ function AbstractFFTs.plan_ifft(
     )
 end
 
-function AbstractFFTs.plan_inv(plan::DDPlan)
-    throw(
-        ErrorException(
-            "The plan_inv function is not implemented yet for DDPlan. Use plan_ifft or plan_irfft instead.",
-        ),
-    )
+function AbstractFFTs.plan_inv(plan::DDPlan{T,X,I,F,P,A}) where {T,X,I,F,P<:AbstractFFTs.Plan,A}
+    # Invert the wrapped plan and toggle transform direction
+    inv_p = AbstractFFTs.plan_inv(plan.p)
+    inv_I = I === Inverse ? Forward : Inverse
+    # Ensure the temporary buffer matches the input size expected by the inverted plan
+    buf = size(inv_p) == size(plan.p) ? plan.temp : similar(plan.temp, size(inv_p))
+    return DDPlan{X,inv_I,F}(inv_p, buf)
 end
 
 function LinearAlgebra.inv(plan::DDPlan)
-    throw(
-        ErrorException(
-            "The plan_inv function is not implemented yet for DDPlan. Use plan_ifft or plan_irfft instead.",
-        ),
-    )
+    return AbstractFFTs.plan_inv(plan)
 end
 
 """
